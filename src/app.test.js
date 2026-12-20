@@ -25,6 +25,22 @@ test('all entry points serve the 3D game with project-relative assets', async ()
   expect(code).not.toContain('flat.html')
 })
 
+test('the Pages HTML exposes the Facebook preview without JavaScript', async () => {
+  const site = 'https://tonpc64.github.io/millennium-puzzle-game/'
+  const html = await (await get('/index.html')).text()
+  const tags = {}
+  new HTMLRewriter().on('head meta[property]', {
+    element(el) { tags[el.getAttribute('property')] = el.getAttribute('content') }
+  }).transform(html)
+  expect(tags['og:url']).toBe(site)
+  expect(tags['og:title']).toContain('Millennium Puzzle')
+  expect(tags['og:description']).toContain('33 pieces')
+  expect(tags['og:image']).toBe(site + 'millennium-assembly.jpg')
+  const image = await get('/millennium-assembly.jpg')
+  expect(image.status).toBe(200)
+  expect(image.headers.get('content-type')).toContain('image/jpeg')
+})
+
 test('Sculta exports one assembled shell per numbered game piece', async () => {
   const response = await get('/sculta.glb')
   expect(response.headers.get('content-type')).toContain('model/gltf-binary')

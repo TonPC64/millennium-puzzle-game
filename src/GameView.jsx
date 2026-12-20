@@ -1,3 +1,5 @@
+const repo = 'https://github.com/TonPC64/millennium-puzzle-game'
+
 export default function GameView() {
   return (
     <main class="app">
@@ -5,7 +7,24 @@ export default function GameView() {
         <div class="brand"><div class="sigil" aria-hidden="true"><span>✧</span></div><div><div class="eyebrow">A three-dimensional assembly game</div><h1>Millennium Assembly</h1></div></div>
         <div class="top-right"><div class="build">100 mm square rim<br />Estimated scale</div><div class="progress" aria-live="polite"><strong id="score">0</strong><span id="total"></span></div></div>
       </header>
-      <section class="intro"><div><div class="eyebrow">Build it in space</div><p>Turn each fragment upright and drag it to the white outline. The pieces keep their different proportions—zoom in on small fittings. Start with the hanging loop, piece 31.</p></div></section>
+      <section class="intro">
+        <div class="eyebrow">Build it in space</div>
+        <p>Turn each fragment upright and drag it to the white outline. The pieces keep their different proportions—zoom in on small fittings. Start with the hanging loop, piece 31.</p>
+        <nav class="repo-links" aria-label="Project on GitHub">
+          <a class="control" href={repo + '#readme'} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.23.49-2.7-.95-2.7-.95-.36-.93-.89-1.17-.89-1.17-.73-.49.05-.48.05-.48.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.88.32-1.59.83-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.83 1.27.83 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.54.74.54 1.5v2.17c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/>
+            </svg>
+            GitHub
+          </a>
+          <a class="control" href={repo} target="_blank" rel="noopener noreferrer" aria-label="Star this project on GitHub" title="Open the repository and select Star on GitHub">
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+              <path d="m10 1.5 2.6 5.3 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z"/>
+            </svg>
+            Star
+          </a>
+        </nav>
+      </section>
       <div class="workspace">
         <section class="viewport-shell" aria-label="Interactive 3D puzzle model">
           <div id="viewport"></div>
