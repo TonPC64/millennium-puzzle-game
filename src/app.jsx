@@ -40,6 +40,7 @@ const assets = {
   'game.js': () => new Response(script),
   'game.css': Bun.file('src/game.css'),
   'millennium-puzzle-study.glb': Bun.file('millennium-puzzle-study.glb'),
+  'millennium-print.zip': Bun.file('models/millennium-print.zip'),
   'LICENSE.txt': Bun.file('LICENSE'),
   'THIRD-PARTY.txt': Bun.file('THIRD-PARTY.txt'),
 }

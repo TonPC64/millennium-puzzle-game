@@ -28,3 +28,5 @@ body.fullscreen-mode .scene-piece-controls{bottom:calc(env(safe-area-inset-botto
 .scene-piece-controls>span{display:none}
 @media(max-width:720px){.scene-piece-controls{left:calc(env(safe-area-inset-left) + 8px);right:auto;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;align-items:center;gap:8px;padding:0}.viewport-shell:fullscreen .scene-piece-controls,.viewport-shell.fullscreen-fallback .scene-piece-controls{left:calc(env(safe-area-inset-left) + 8px);top:50%;bottom:auto;transform:translateY(-50%)}}
 .scene-piece-controls .icon-control.step-active{color:#f4ffd8;border-color:#b7d7a2;background:linear-gradient(145deg,#93ad59,#53722e 55%,#324b22);box-shadow:0 5px 0 #26391b,inset 0 1px 0 rgba(246,255,214,.76),0 0 16px rgba(173,220,113,.32)}
+
+.controls .print{display:grid;place-items:center;grid-column:1/-1;text-align:center;text-decoration:none;color:var(--goldhi)}

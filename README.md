@@ -1,6 +1,6 @@
 # Millennium Assembly
 
-[**Play the Sculta puzzle**](https://tonpc64.github.io/millennium-puzzle-game/) · [Original Three.js model](https://tonpc64.github.io/millennium-puzzle-game/?model=original) · [Edit in Sculta](#edit-the-model-in-sculta)
+[**Play the Three.js puzzle**](https://tonpc64.github.io/millennium-puzzle-game/) · [Sculta version](https://tonpc64.github.io/millennium-puzzle-game/?model=sculta) · [Download STL kit](https://tonpc64.github.io/millennium-puzzle-game/millennium-print.zip) · [Edit in Sculta](#edit-the-model-in-sculta)
 
 Assemble a gold pendant from 33 pieces across 12 stages. Rotate and flip each piece, then drag it into the outline. A correct drop locks the piece and advances to the next target.
 
@@ -15,7 +15,7 @@ bun install --frozen-lockfile
 bun start
 ```
 
-Open [the game](http://127.0.0.1:4173/) to play with the Sculta model. Use [`?model=original`](http://127.0.0.1:4173/?model=original) for the original procedural model. Elysia serves the JSX view and Bun bundles Three.js and Preact locally. Both versions need WebGL 2.
+Open [the game](http://127.0.0.1:4173/) for the smoother Three.js model. Open [the Sculta version](http://127.0.0.1:4173/?model=sculta) to preview edits to the Sculta shells. Elysia serves the JSX view and Bun bundles Three.js and Preact locally. Both versions need WebGL 2.
 
 ## Controls
 
@@ -23,7 +23,7 @@ Open [the game](http://127.0.0.1:4173/) to play with the Sculta model. Use [`?mo
 - Press **A** or tap the step icon to place and lock one piece. **Show assembled** joins all 33 pieces. **Scatter pieces** resets the game.
 - Drag empty space to orbit. Scroll or pinch to zoom. **Reset view** frames the current layout.
 
-![The loose Sculta pieces with the tabs, rails and brackets visible](docs/loose.jpg)
+![The loose pieces with the tabs, rails and brackets visible](docs/loose.jpg)
 
 ## Assembly order
 
@@ -44,13 +44,27 @@ The numbers follow the [piece list at 0:23 in the Ultimagear walkthrough](https:
 | 11 | 14 Pyramid tip → 29 Spiral plate → 11 Hook plate |
 | 12 | 33 Eye plate |
 
+Some groups come together before they slide into the body. Watch the quarter turn of #18, the half turn of #24, the sliding rail #2 and the latch formed by #1 and #23. These animations illustrate the assembly sequence.
+
+### Eye detail
+
+The two raised lines on #33 continue onto the hook (#11, left) and spiral (#29, right). Each line follows one curve split at the diagonal joint, so the plates can separate.
+
+![Front view of the raised eye lines crossing both diagonal seams](docs/eye.jpg)
+
+## 3D printing
+
+[Download the STL kit](https://tonpc64.github.io/millennium-puzzle-game/millennium-print.zip) · [Printing guide](PRINTING.md)
+
+The ZIP includes a single display model and 33 experimental parts in millimeters. Run `bun run print` to rebuild it from the Three.js model. The generator cuts sockets and checks the gaps between seated parts. The smallest measured gap is 0.259 mm. The parts have yet to be physically tested for insertion, movement or locking. Use the loop for display only.
+
 ## Reuse the parts
 
-Choose **Show assembled**, wait for 33 joined, then choose **Download GLB**. The default game exports `millennium-puzzle-sculta.glb` with the Sculta shells and all the internal fittings. Exporting during play saves the current layout without placement guides. The [original assembled model](./millennium-puzzle-study.glb) is also available directly.
+Choose **Show assembled**, wait for 33 joined, then choose **Download GLB**. The default game exports [millennium-puzzle-study.glb](./millennium-puzzle-study.glb). The Sculta version exports `millennium-puzzle-sculta.glb`. Both include the fittings. Exporting during play saves the current layout without placement guides.
 
 Import either game export into Blender or another glTF viewer and select a part by name. Each piece is an independent mesh with a local pivot at the center of its bounds. The gold finish uses vertex colors.
 
-In Three.js, a loaded mesh carries its number as a string in `mesh.userData.pieceId` and its stage as a number in `mesh.userData.stage`. The GLB stores these fields in each node’s `extras` along with the loose and assembled transforms (`scatter` and `target`). Rotations use radians in YXZ order.
+In Three.js, a loaded mesh carries its number as a string in `mesh.userData.pieceId` and its stage as a number in `mesh.userData.stage`. The GLB stores these fields in each node’s `extras` along with the loose and assembled transforms (`scatter` and `target`). The root scales model units to meters. Local positions and metadata use model units (7.7 units per 100 mm). Rotations use radians in YXZ order.
 
 ## Edit the model in Sculta
 
@@ -66,17 +80,19 @@ Run this command from the repository root to regenerate the model and preview. U
 bunx sculta-3d@0.4.7 eval --strict --scene --out models/exploded.glb --render docs/exploded.png --view iso models/puzzle.sculta
 ```
 
-Restart `bun start` after editing. At startup and during the Pages build, Bun sets `spread` to zero in memory and exports `sculta.glb`. Three.js loads the 33 named shells and adds the tabs, rails, brackets and other fittings in [src/puzzle.jsx](./src/puzzle.jsx). That file also defines the original model's shells and the placement guides for both versions. Check the guides after changing a silhouette.
+Restart `bun start` after editing. At startup and during the Pages build, Bun sets `spread` to zero in memory and exports `sculta.glb`. This shell file uses model units. In Sculta mode, Three.js loads the 33 named shells and adds the shared fittings. [src/model.js](src/model.js) defines the default shells, fittings and placement guides. Check the guides after changing a silhouette. [src/motion.js](src/motion.js) defines assembly movements and [src/puzzle.jsx](src/puzzle.jsx) handles gameplay.
 
-All 33 Sculta parts pass individual watertightness checks. Use the Sculta source for solid editing. The game exports combine overlapping solids and some decorative surfaces have open edges.
+All 33 Sculta parts pass individual watertightness checks. Use the Sculta source for solid editing. The game GLBs combine overlapping solids. Use the STL kit for printing.
 
 ## Test and publish
 
-Run `bun test` to check the routes and browser bundle. Run `bun run build` to generate `dist/` from the Elysia routes. The [Pages workflow](.github/workflows/pages.yml) runs those checks on pushes to `main` and publishes the static files under `/millennium-puzzle-game/`.
+Run `bun test` to check the routes, browser bundle, stage movements, model dimensions and eye seams on the GLB and STL parts. Run `bun run build` to generate `dist/` from the Elysia routes. The [Pages workflow](.github/workflows/pages.yml) runs those checks on pushes to `main` and publishes the static files under `/millennium-puzzle-game/`.
 
 ## Reference and limits
 
-The walkthrough and the two loose-part photos (`image0.jpg` and `image2.jpg`) guided the silhouettes, seams, relief and exposed fittings. Hidden dimensions, internal contacts and some assignments of joints to pieces are estimates. The game snaps parts to preset positions. The meshes combine overlapping solids and have no verified mechanical clearances or collision-free insertion paths. They are intended for visual use in the game.
+[Bandai’s product page](https://bandai-hobby.net/site/ultimagear/millenniumpuzzle/) describes a roughly 10 cm puzzle. The model assumes a 100 mm square rim and a 71.3 mm height from tip to rim. With bevels and the loop the display model measures about 99.64 × 99.64 × 90.31 mm.
+
+The [piece sheet](https://bandai-hobby.net/site/ultimagear/millenniumpuzzle/pdf/piece.pdf), [assembly guide](https://bandai-hobby.net/site/ultimagear/millenniumpuzzle/pdf/answer.pdf), walkthrough and reference photos guided the silhouettes, seams, relief and exposed fittings. Hidden dimensions and internal contacts are estimates. The game snaps parts to preset positions and does not simulate collisions during insertion.
 
 I used the public preview of [YuGiOh millennium puzzle by AT_48](https://sketchfab.com/3d-models/yugioh-millennium-puzzle-0f535a9ed357429d9a3058473553439f) as a reference for the overall shape and loop placement. Sketchfab lists that model under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No Sketchfab mesh, texture or preview image is included.
 

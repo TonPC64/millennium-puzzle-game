@@ -3,7 +3,7 @@ export default function GameView() {
     <main class="app">
       <header class="top">
         <div class="brand"><div class="sigil" aria-hidden="true"><span>✧</span></div><div><div class="eyebrow">A three-dimensional assembly game</div><h1>Millennium Assembly</h1></div></div>
-        <div class="top-right"><div class="build">Model study · 03<br />Four-sided gold pendant</div><div class="progress" aria-live="polite"><strong id="score">0</strong><span id="total"></span></div></div>
+        <div class="top-right"><div class="build">100 mm square rim<br />Estimated scale</div><div class="progress" aria-live="polite"><strong id="score">0</strong><span id="total"></span></div></div>
       </header>
       <section class="intro"><div><div class="eyebrow">Build it in space</div><p>Turn each fragment upright and drag it to the white outline. The pieces keep their different proportions—zoom in on small fittings. Start with the hanging loop, piece 31.</p></div></section>
       <div class="workspace">
@@ -25,6 +25,7 @@ export default function GameView() {
               <button class="control" id="downloadModel" type="button">Download GLB</button>
               <button class="control primary full" id="assembleAll" type="button">Show assembled</button>
               <button class="control full" id="scatterAll" type="button">Scatter pieces</button>
+              <a class="control full print" href="./millennium-print.zip" download>3D print · Display + 33 test parts ↓</a>
             </div>
           </section>
           <section class="card"><div class="card-heading"><h2>Fragments</h2><span class="piece-count" id="modeled"></span></div><div class="pieces-list" id="piecesList"></div></section>
@@ -32,7 +33,7 @@ export default function GameView() {
           <section class="card"><div class="card-heading"><h2>Controls</h2></div><p class="help">Follow the numbered step cue. Turn or flip the next piece as needed, then drag it to the white dot. It locks automatically when it snaps into place. Tap the step icon on the left to place one piece for you. Drag empty space to orbit. Pinch or scroll to zoom.</p></section>
         </aside>
       </div>
-      <footer class="footer"><span>Fan-made prototype. Based on the Ultimagear walkthrough and reference photos. Hidden joints and dimensions are estimates.</span><span>33 pieces · 12 stages</span></footer>
+      <footer class="footer"><span>Fan-made study. The print files use estimated dimensions. Physical fit is untested.</span><span>33 pieces · 12 stages</span></footer>
     </main>
   )
 }

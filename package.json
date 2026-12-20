@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "print": "bun src/print.js",
     "start": "bun src/server.js",
     "build": "bun src/build.js"
   },
@@ -14,6 +15,7 @@
   },
   "license": "MIT",
   "devDependencies": {
+    "manifold-3d": "4.0.0",
     "sculta-3d": "0.4.7"
   }
 }
