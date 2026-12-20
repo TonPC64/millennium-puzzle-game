@@ -12,5 +12,8 @@
     "preact-render-to-string": "^6.8.4",
     "three": "0.165.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "sculta-3d": "0.4.7"
+  }
 }

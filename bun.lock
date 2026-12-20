@@ -10,6 +10,9 @@
         "preact-render-to-string": "^6.8.4",
         "three": "0.165.0",
       },
+      "devDependencies": {
+        "sculta-3d": "0.4.7",
+      },
     },
   },
   "packages": {
@@ -44,6 +47,8 @@
     "preact": ["preact@11.3.0", "", { "peerDependencies": { "preact-render-to-string": ">=6.7.0" }, "optionalPeers": ["preact-render-to-string"] }, "sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg=="],
 
     "preact-render-to-string": ["preact-render-to-string@6.8.4", "", { "peerDependencies": { "preact": ">=10 || >= 11.0.0-0" } }, "sha512-OsrJuD6MuGhgmrwdqjPU4iJaCLcgLLz9XUBVZmrjzqTgdLZ1dzlCOue+i2L4Tv9gSSw9rhTff5Zgu5lTfP4iZA=="],
+
+    "sculta-3d": ["sculta-3d@0.4.7", "", { "bin": { "sculta": "bin/sculta.mjs", "sculta-3d": "bin/sculta.mjs", "sculta-mcp": "bin/sculta-mcp.mjs", "sculta-3d-mcp": "bin/sculta-mcp.mjs" } }, "sha512-oeWFnEh7Hopje/6h5GTnkAQCjExSiFHFs/9YKz3mlsMg93T00QEtr/w9lucLIJvlmY+zWeDGt5iK+vtElJ0lOg=="],
 
     "strtok3": ["strtok3@10.10.1", "", { "dependencies": { "@tokenizer/token": "^1.0.0" } }, "sha512-uuXU2KlNtsS0DzVX2XrWkinJexA8aKUORvf4h1sbejC8YB572RgXo5iwo3hK/io/dEp77eR2101wHZF3Tm2z9A=="],
 

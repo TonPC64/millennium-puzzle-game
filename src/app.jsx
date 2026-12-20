@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia'
 import { renderToString } from 'preact-render-to-string'
+import { exportMesh } from 'sculta-3d'
 import GameView from './GameView'
 
 const html = '<!doctype html>' + renderToString(
@@ -26,7 +27,14 @@ const { outputs: [script] } = await Bun.build({
   minify: true,
 })
 
+const source = await Bun.file('models/puzzle.sculta').text()
+const spread = /^spread\s*=.*$/m
+if (!spread.test(source)) throw new Error('Expected a spread setting in models/puzzle.sculta')
+const assembled = source.replace(spread, 'spread = 0')
+const shell = await exportMesh(assembled, 'glb', { strict: true, scene: true })
+
 const assets = {
+  'sculta.glb': () => new Response(shell, { headers: { 'Content-Type': 'model/gltf-binary' } }),
   'index.html': game,
   'game3d.html': game,
   'game.js': () => new Response(script),

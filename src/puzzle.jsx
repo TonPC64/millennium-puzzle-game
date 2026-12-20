@@ -2,6 +2,7 @@ import { render } from 'preact';
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -30,7 +31,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); renderer.outpu
 const studio=new RoomEnvironment();
 const pmrem=new THREE.PMREMGenerator(renderer);
 scene.environment=pmrem.fromScene(studio,.035).texture;
-scene.environmentIntensity=.62;
+scene.environmentIntensity=.52;
 studio.dispose();pmrem.dispose();
 viewport.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=.075; controls.enablePan=true; controls.minDistance=8; controls.maxDistance=34; controls.target.set(0,0,0); controls.rotateSpeed=.65; controls.zoomSpeed=.8; controls.panSpeed=.72; controls.touches.ONE=THREE.TOUCH.ROTATE; controls.touches.TWO=THREE.TOUCH.DOLLY_PAN; controls.addEventListener('start',()=>{cameraTouched=true;});
@@ -42,9 +43,10 @@ const warm=new THREE.PointLight(0xf2d590,24,20,2);warm.position.set(4,-3,7);scen
 const modelRoot=new THREE.Group();modelRoot.name='Millennium Puzzle — assembled reference';scene.add(modelRoot);
 const targetRoot=new THREE.Group();targetRoot.name='Ghost target';scene.add(targetRoot);
 const pieceRoot=new THREE.Group();pieceRoot.name='Interlocking pieces';modelRoot.add(pieceRoot);
-const gold=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.8,roughness:.345});
+const gold=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.83,roughness:.30});
 const brass=new THREE.Color(0xe3a535),polished=new THREE.Color(0xf7b840);
 
+const seamMaterial=new THREE.LineBasicMaterial({color:0x61360b,transparent:true,opacity:.72});
 const slotLineMat=new THREE.LineBasicMaterial({color:0xffd66a,transparent:true,opacity:.82,depthTest:false,depthWrite:false});
 const highlight=new THREE.LineBasicMaterial({color:0xffffff,depthTest:false,transparent:true});
 function mesh(parent,geometry,tint=brass){
@@ -70,6 +72,19 @@ const names=[
 const defs=names.map((name,i)=>({
   number:i+1,name,stage:stages.findIndex(ids=>ids.includes(i+1))+1,group:new THREE.Group(),guides:[]
 }));
+const sculta=new URLSearchParams(location.search).get('model')!=='original';
+if(sculta){
+  const {scene:shell}=await new GLTFLoader().loadAsync('./sculta.glb');
+  shell.updateMatrixWorld(true);
+  for(const part of shell.children){
+    const id=Number(/^p(\d{2})_/.exec(part.name)?.[1]);
+    const def=defs[id-1];
+    if(!part.isMesh||!def||def.group.children.length)throw Error('Invalid Sculta part '+part.name);
+    mesh(def.group,part.geometry.applyMatrix4(part.matrixWorld),part.material.color);
+  }
+  if(defs.some(d=>!d.group.children.length))throw Error('Missing Sculta pieces');
+  document.querySelector('.scene-label strong').textContent='Millennium Puzzle · Sculta';
+}
 const front=0,right=1,rear=2,left=3,lid=4;
 const h=3.85,height=6.1,top=height/2,slant=Math.hypot(h,height);
 const tilt=Math.atan2(h,height),tipLine=slant*.8;
@@ -89,6 +104,15 @@ const outline=path=>path.map(([x,d])=>new THREE.Vector2(x,-d));
 // the same mitre, even where one piece wraps around a pyramid corner.
 function plate(id,face,path,start=0,end=.185,holes=[]){
   const def=defs[id-1],{matrix,center}=faces[face];
+  const shell=def.face===undefined||start===0;
+  if(shell){
+    def.face??=face;
+    const taper=Math.min(start,.26);
+    def.guides.push(outline(path).map(p=>new THREE.Vector3(p.x*(1-taper),
+      p.y-(p.y+center.y)*taper,-start*center.z).applyMatrix4(matrix)));
+    if(sculta)return;
+    if(start===0&&face!==lid)end=.285;
+  }
   const shape=new THREE.Shape(outline(path));
   for(const hole of holes)shape.holes.push(new THREE.Path(outline(hole)));
   const depth=(end-start)*center.z;
@@ -100,29 +124,27 @@ function plate(id,face,path,start=0,end=.185,holes=[]){
   const colors=new THREE.Uint8BufferAttribute(new Uint8Array(pos.count*3),3,true);
   for(let i=0;i<pos.count;i++){
     const inset=-pos.getZ(i)/center.z;
-    pos.setXY(i,pos.getX(i)*(1-inset),pos.getY(i)-(pos.getY(i)+center.y)*inset);
+    // Mitre the outer shell. Inside, keep the posts square across their depth.
+    const taper=shell&&start<=0?inset:Math.min(start,.26);
+    pos.setXY(i,pos.getX(i)*(1-taper),pos.getY(i)-(pos.getY(i)+center.y)*taper);
     // Darken the bevel where adjacent plates meet, including in the GLB.
     const edge=Math.min(inset-start,end-inset)*center.z/bevel;
     const wall=Math.abs(geo.attributes.normal.getZ(i))<.01;
-    const shade=wall ? .73 : edge<.01 ? 1 : .18;
+    const shade=wall ? .65 : edge<.01 ? 1 : .18;
     colors.setXYZ(i,brass.r*shade,brass.g*shade,brass.b*shade);
   }
   geo.setAttribute('color',colors);
   geo.computeVertexNormals();
   mesh(def.group,geo.applyMatrix4(matrix));
-  if(def.face===undefined||start===0){
-    def.face??=face;
-    def.guides.push(outline(path).map(p=>new THREE.Vector3(p.x*(1-start),
-      p.y-(p.y+center.y)*start,-start*center.z).applyMatrix4(matrix)));
-  }
 }
 function land(id,face,path,end=.36,start=.18){
-  plate(id,face,path,start,end);
+  const extension=face===lid?0:.1;
+  plate(id,face,path,start+extension,end+extension);
 }
 
 // Upper square and the stepped supports visible under the arch at 0:32–0:48.
 const s=2.04;
-plate(31,lid,rect(-s,-s,2*s,2*s),-.045,.12);
+plate(31,lid,rect(-s,-s,2*s,2*s),-.045,.16);
 plate(31,lid,rect(-1.16,-.4,2.32,.8),-.055,-.04);
 for(const x of [-1.85,1.45]){
   land(31,lid,rect(x,-1.93,.4,3.86),.35,.115);
@@ -130,31 +152,37 @@ for(const x of [-1.85,1.45]){
   land(31,lid,rect(x-.1,1.28,.6,.62),.45,.34);
 }
 land(31,lid,[[-1,-1.5],[1,-1.5],[1,-.54],[.43,-.54],[.43,1.24],[-.43,1.24],[-.43,-.54],[-1,-.54]],.29,.115);
-const arch=new THREE.TorusGeometry(.96,.326,32,80,Math.PI);
-arch.translate(0,top+.12,0);
-mesh(defs[30].group,arch,polished);
+for(const x of [-1.23,.72]){
+  land(31,lid,rect(x,-1.4,.51,.97),.41,.155);
+  land(31,lid,rect(x,.68,.51,.66),.39,.155);
+}
+if(!sculta)mesh(defs[30].group,new THREE.TorusGeometry(.96,.34,32,80,Math.PI).translate(0,top+.12,0),polished);
 const archEdge=r=>Array.from({length:33},(_,i)=>new THREE.Vector3(
   r*Math.cos(i*Math.PI/32),top+.12+r*Math.sin(i*Math.PI/32),0));
-defs[30].guides.push([...archEdge(1.286),...archEdge(.634).reverse()]);
+defs[30].guides.push([...archEdge(1.30),...archEdge(.62).reverse()]);
 
 plate(15,lid,[[s,-1.72],[h,-1.72],[h,1.5],[3.23,1.5],[3.23,1.05],[s,1.05]]);
 land(15,lid,[[2.16,-1.6],[3.66,-1.6],[3.66,.89],[3.31,.89],[3.31,-1.24],[2.16,-1.24]]);
 land(15,lid,rect(2.16,-.75,.41,1.64),.46);
 land(15,lid,rect(2.1,.47,1.42,.4),.32);
+land(15,lid,rect(1.61,-.52,1.02,.57),.5,.37);
+land(15,lid,rect(2.93,-1.45,.63,.56),.48,.31);
 plate(21,lid,[[s,1.05],[3.23,1.05],[3.23,1.5],[h,1.5],[h,h],[-1.05,h],[-1.05,2.87],[-1.4,2.87],[-1.4,s],[s,s]]);
 land(21,lid,[[-.84,3.09],[3.11,3.09],[3.11,1.69],[3.59,1.69],[3.59,3.6],[-.84,3.6]]);
-land(21,lid,rect(1.9,2.14,.42,1.24),.46);
+land(21,lid,rect(1.9,2.14,.52,1.24),.46);
+land(21,lid,rect(1.36,2.09,1.08,.43),.56,.43);
 plate(28,lid,[[-h,s],[-1.4,s],[-1.4,2.87],[-1.05,2.87],[-1.05,h],[-h,h]]);
-land(28,lid,rect(-3.55,3.08,2.34,.77),.46);
+land(28,lid,rect(-3.55,2.92,2.34,.57),.46);
 land(28,lid,rect(-3.55,2.25,.43,.96),.46);
 // Upright slotted web, with the separate dog-leg key passing through it.
-plate(28,front,rect(-3.21,0,2.18,2.14),.39,.55,[rect(-2.83,.52,1.42,1.24)]);
-plate(13,front,[[-2.66,.98],[-1.63,.98],[-1.63,1.62],[-1.94,1.62],[-1.94,2.12],[-2.64,2.12],[-2.25,1.62],[-2.66,1.62]],.25,.38);
-land(13,front,rect(-2.55,1.06,.68,.49),.66,.37);
+plate(28,front,rect(-3.21,0,2.18,2.14),.36,.61,[rect(-2.83,.52,1.42,1.24)]);
+plate(13,front,[[-2.66,.98],[-1.63,.98],[-1.63,1.62],[-1.94,1.62],[-1.94,2.12],[-2.64,2.12],[-2.25,1.62],[-2.66,1.62]],.29,.51);
+land(13,front,rect(-2.55,1.06,.68,.49),.66,.35);
 land(13,front,rect(-2.61,1.07,1.39,.44),.78,.65);
 plate(32,lid,[[-h,-h],[.68,-h],[.68,-2.95],[-.08,-2.95],[-.08,-s],[-s,-s],[-s,s],[-h,s]]);
 land(32,lid,[[-3.65,-3.63],[.37,-3.63],[.37,-3.25],[-3.17,-3.25],[-3.17,1.86],[-3.65,1.86]]);
 land(32,lid,rect(-2.88,-3.3,.67,1.08),.44);
+for(const d of [-1.76,.86])land(32,lid,rect(-3.43,d,1.08,.53),.45,.18);
 plate(25,lid,[[.68,-h],[h,-h],[h,-1.72],[s,-1.72],[s,-s],[-.08,-s],[-.08,-2.95],[.68,-2.95]]);
 land(25,lid,[[.93,-3.57],[3.56,-3.57],[3.56,-1.93],[3.13,-1.93],[3.13,-3.13],[.93,-3.13]]);
 land(25,lid,rect(.41,-2.8,.34,.61),.48);
@@ -175,13 +203,18 @@ land(5,front,[[-2.33,2.69],[-1.99,2.52],[-1.54,3.28],[-1.72,3.73]],.49);
 land(5,front,rect(-2.13,2.78,.31,.33),.62,.46);
 plate(10,front,mirror([...wing,...cheek.slice(1),heel]));
 land(10,front,mirror([[-2.24,.14],[-1.21,.14],[-1.21,.82],[-1.96,.82],[-1.88,1.46],[-2.23,1.93]]),.42);
-land(10,front,rect(1.86,2.27,.42,.54),.49);
+land(10,front,rect(1.86,2.27,.52,.66),.59);
+land(10,front,rect(1.47,.28,.59,1.14),.65,.4);
+land(10,front,rect(1.06,.34,1.03,.45),.78,.61);
 plate(22,front,mirror([[-h,0],...cap]));
 land(22,front,rect(2.64,.09,.61,.32),.46);
+land(22,front,rect(2.45,.14,.67,.55),.63,.42);
 plate(23,front,notch);
-land(23,front,[[-1.1,.38],[1.1,.38],[1.1,1.82],[.43,1.82],[.43,1.01],[-.43,1.01],[-.43,1.82],[-1.1,1.82]],.39);
-plate(1,front,[[-.37,1.1],[.37,1.1],[.37,1.87],[1.03,1.87],[1.03,2.27],[-1.03,2.27],[-1.03,1.87],[-.37,1.87]],.23,.39);
-land(1,front,rect(-.31,1.29,.62,.76),.54,.38);
+land(23,front,[[-1.1,.38],[1.1,.38],[1.1,1.82],[.43,1.82],[.43,1.01],[-.43,1.01],[-.43,1.82],[-1.1,1.82]],.57);
+for(const x of [-1.11,.45])land(23,front,rect(x,1.23,.66,.58),.72,.53);
+plate(1,front,[[-.37,1.1],[.37,1.1],[.37,1.87],[1.03,1.87],[1.03,2.27],[-1.03,2.27],[-1.03,1.87],[-.37,1.87]],.29,.51);
+land(1,front,rect(-.31,1.29,.62,.76),.64,.35);
+land(1,front,rect(-.61,1.65,1.22,.46),.78,.62);
 const lower=[heel,...root,[0,tipLine],[-width(tipLine),tipLine]];
 plate(11,front,lower);
 plate(29,front,mirror(lower));
@@ -192,7 +225,8 @@ for(const [id,sign] of [[11,-1],[29,1]]){
 const eyeEdge=[...brow,...cheek.slice(1),root[1]];
 plate(33,front,[...eyeEdge,root[2],...mirror(eyeEdge).reverse(),...notch.slice().reverse()]);
 land(33,front,[[-1.22,2.41],[1.22,2.41],[.91,2.82],[.28,2.82],[.28,4.17],[0,4.53],[-.28,4.17],[-.28,2.82],[-.91,2.82]],.31);
-land(33,front,rect(-.28,3.14,.56,.65),.48,.30);
+land(33,front,rect(-.28,3.14,.56,.65),.6,.30);
+for(const x of [-.94,.58])land(33,front,rect(x,.22,.36,1.21),.48);
 
 // Three recessed triangles. Viewed from outside, the left face runs
 // rear to front, the rear face right to left, and the right face front to rear.
@@ -230,7 +264,11 @@ for(const [face,first,last,railA,railB,blade] of [
     land(id,face,rib,.37);
     const peg=id===8||id===26?high-.67:low;
     land(id,face,orient(rect(-width(peg)+.29,peg,.42,.45)),.56,.35);
-    if(id===6||id===16)land(id,face,orient(rect(-width(peg)+.25,peg,.64,.26)),.65,.55);
+    if([6,8,16,26].includes(id)){
+      land(id,face,orient(rect(-width(peg)+.19,peg,.86,.39)),.75,.53);
+      const stop=peg===low?high-.66:low;
+      land(id,face,orient(rect(-width(stop)+.39,stop,.48,.63)),.56,.34);
+    }
   };
   if(face===left){
     border(3,-1,inset,3.14);
@@ -248,29 +286,39 @@ for(const [face,first,last,railA,railB,blade] of [
   }
   land(blade,face,[[-1.33,1.42],[1.64,1.42],[0,4.49]],.3);
   if(blade===9){
-    plate(9,rear,rect(-.64,2.12,1.28,1.23),.29,.5,[rect(-.34,2.36,.68,.72)]);
+    plate(9,rear,rect(-.91,1.79,1.82,1.83),.37,.84,[rect(-.43,2.19,.86,.97)]);
+    for(const x of [-1.17,.47])land(9,rear,rect(x,1.71,.7,.46),.86,.36);
   }else if(blade===7){
-    land(7,right,rect(-.96,1.61,1.92,.42),.52,.29);
-    for(const x of [-.72,.32]){
-      land(7,right,rect(x,1.91,.4,1.02),.56,.29);
-      land(7,right,rect(x,2.57,.4,.36),.66,.55);
+    land(7,right,rect(-1.16,1.61,2.32,.54),.63,.29);
+    for(const x of [-.94,.36]){
+      land(7,right,rect(x,1.91,.58,1.23),.86,.29);
+      land(7,right,rect(x,2.82,.58,.71),.99,.72);
     }
   }else{
-    land(4,left,rect(-1.01,1.64,2.08,.35),.46,.29);
-    land(4,left,rect(-.87,1.86,.41,1.07),.54,.29);
-    land(4,left,rect(.44,1.86,.41,.98),.51,.29);
+    land(4,left,rect(-1.01,1.64,2.08,.55),.62,.29);
+    land(4,left,rect(-.87,1.86,.56,1.32),.79,.29);
+    land(4,left,rect(.38,1.86,.56,1.32),.79,.29);
+    land(4,left,rect(.38,2.77,.84,.45),.91,.69);
   }
 }
-plate(18,left,[[-.3,2.08],[.24,2.08],[.24,3.16],[.85,3.16],[.85,3.64],[-.3,3.64]],.31,.5);
+// Stepped tongues behind the sliding bars shown at 2:44–2:56.
+land(20,rear,rect(-2.14,.59,3.49,.47),.51,.18);
+land(2,right,rect(-2.46,.24,3.67,.43),.58,.31);
+land(2,right,rect(.76,.21,.53,.79),.74,.54);
+land(17,right,rect(1.29,.28,.77,.59),.69,.31);
+land(19,left,rect(-.32,.31,1.48,.54),.56,.31);
+plate(18,left,[[-.3,2.08],[.24,2.08],[.24,3.16],[.85,3.16],[.85,3.64],[-.3,3.64]],.34,.6);
 land(18,left,rect(-.23,2.21,.4,1.36),.67,.49);
 land(18,left,rect(-.77,2.12,.94,.37),.77,.66);
 plate(24,front,[[-1.41,2.47],[-.55,2.47],[-.55,2.19],[.46,2.19],[.46,2.63],[1.46,2.63],
   [1.46,3.22],[.67,3.22],[.67,4.09],[.22,4.09],[.22,3.88],[-.21,3.88],[-.21,4.09],
-  [-.69,4.09],[-.69,3.12],[-1.41,3.12]],.5,.68);
-land(24,front,rect(-1.3,2.6,.45,.43),.79,.66);
-land(24,front,rect(.86,2.73,.47,.41),.81,.66);
-const bolt=mesh(defs[23].group,new THREE.BoxGeometry(.33,.32,2.48));
+  [-.69,4.09],[-.69,3.12],[-1.41,3.12]],.43,.71);
+land(24,front,rect(-1.3,2.6,.54,.5),.79,.56);
+land(24,front,rect(.86,2.73,.54,.47),.81,.56);
+const bolt=mesh(defs[23].group,new THREE.BoxGeometry(.46,.42,2.48));
 bolt.position.set(0,.34,-.06);
+mesh(defs[23].group,new THREE.BoxGeometry(.91,.38,.37)).position.set(0,.34,-1.12);
+mesh(defs[23].group,new THREE.BoxGeometry(.52,.72,.46)).position.set(0,.34,.82);
 
 const t=width(tipLine),y=top-height*.8;
 const tip=new THREE.BufferGeometry();
@@ -283,7 +331,7 @@ tipDef.guides.push(outline([[-width(tipLine),tipLine],[width(tipLine),tipLine],[
   .map(p=>new THREE.Vector3(p.x,p.y,0).applyMatrix4(faces[front].matrix)));
 const flatTip=tip.toNonIndexed();
 flatTip.computeVertexNormals();
-mesh(tipDef.group,flatTip);
+if(!sculta)mesh(tipDef.group,flatTip);
 mesh(tipDef.group,new THREE.BoxGeometry(.39,.59,.41)).position.y=-1.55;
 mesh(tipDef.group,new THREE.BoxGeometry(.86,.2,.47)).position.y=-1.25;
 
@@ -296,17 +344,20 @@ function stroke(id,coords,radius){
   relief(id,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),coords.length*7,radius,16));
   for(const p of [path[0],path.at(-1)])relief(id,new THREE.SphereGeometry(radius,16,12).translate(p.x,p.y,p.z));
 }
-for(const side of [-1,1]){
-  const arc=[[1.42,.215],[1.04,.25],[.8,.37],[.52,.65],[.27,.79],[0,.835]];
-  const line=arc.concat(mirror(arc.slice(0,-1)).reverse()).map(([x,y])=>[x,2.48+y*side]);
-  stroke(33,line,.135);
-  stroke(33,[[.28*side,3.66],[.28*side,4.07],[.31*side,4.5]],.128);
+if(!sculta){
+  for(const side of [-1,1]){
+    const arc=[[1.42,.215],[1.04,.25],[.8,.37],[.52,.65],[.27,.79],[0,.835]];
+    const line=arc.concat(mirror(arc.slice(0,-1)).reverse()).map(([x,y])=>[x,2.48+y*side]);
+    stroke(33,line,.135);
+    stroke(33,[[.28*side,3.66],[.28*side,4.07],[.31*side,4.5]],.128);
+  }
+  relief(33,new THREE.TorusGeometry(.407,.166,28,64).translate(0,-2.48,.065));
+  relief(33,new THREE.SphereGeometry(.246,32,16).scale(1,1,.78).translate(0,-2.48,.014));
+  stroke(11,[[-.31,4.5],[-.4,4.76],[-.61,4.97],[-.92,5.05]],.128);
+  stroke(29,[[.31,4.5],[.4,4.81],[.6,5.02],[.88,5.06],[1.09,4.9],[1.13,4.65],
+    [.99,4.44],[.77,4.41],[.62,4.56],[.65,4.73],[.79,4.78],[.88,4.71]],.108);
 }
-relief(33,new THREE.TorusGeometry(.407,.166,28,64).translate(0,-2.48,.065));
-relief(33,new THREE.SphereGeometry(.246,32,16).scale(1,1,.78).translate(0,-2.48,.014));
-stroke(11,[[-.31,4.5],[-.4,4.76],[-.61,4.97],[-.92,5.05]],.128);
-stroke(29,[[.31,4.5],[.4,4.81],[.6,5.02],[.88,5.06],[1.09,4.9],[1.13,4.65],
-  [.99,4.44],[.77,4.41],[.62,4.56],[.65,4.73],[.79,4.78],[.88,4.71]],.108);
+
 const marker=new THREE.Mesh(new THREE.SphereGeometry(.135,16,12),
   new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true}));
 marker.renderOrder=11;marker.visible=false;scene.add(marker);
@@ -341,11 +392,21 @@ function makePiece({number,name,stage,group,face,guides}){
   }
   targetRoot.add(slot);
   const reverse=[1,2,4,6,7,8,12,13,15,16,18,19,21,24,25,27,28,32].includes(number);
-  const pitch=number===28 ? 1.06 : number===31 ? -.86 : -.51-.09*(number%3);
-  const scatter={x:0,y:0,z:4.45,rx:pitch+(reverse?Math.PI:0),ry:0,rz:[31,33,28,7,4,9].includes(number)?0:(number%4)*Math.PI/2,scale:1};
+  const pitch=number===28 ? .93 : number===31 ? -1.12 : -.67-.1*(number%3);
+  const yaw=(number%2?1:-1)*(.24+.04*(number%4));
+  const scatter={x:0,y:0,z:4.45,rx:pitch+(reverse?Math.PI:0),ry:yaw,rz:[31,33,28,7,4,9].includes(number)?0:(number%4)*Math.PI/2,scale:1};
   const target={...position,rx:rotation.x,ry:rotation.y,rz:rotation.z,scale:1};
   piece.userData={pieceId:String(number),stage,solved:false,locked:false,scatter,target,pitch};
-  piece.rotation.set(scatter.rx,0,scatter.rz);
+  piece.rotation.set(scatter.rx,scatter.ry,scatter.rz);
+  if(sculta){
+    // Keep the sharp Sculta seams visible without baking lines into the GLB.
+    const edges=new THREE.EdgesGeometry(parts[0],36);
+    edges.translate(-center.x,-center.y,-center.z);
+    const seams=new THREE.LineSegments(edges,seamMaterial);
+    seams.matrixAutoUpdate=false;
+    seams.matrix=piece.matrix;
+    scene.add(seams);
+  }
   pieceRoot.add(piece);
   return piece;
 }
@@ -361,14 +422,14 @@ function arrangeLoosePieces(){
   // Leave the center open for the growing pendant. Split rows flank the target.
   const rows=[
     [[32,6,21,3,8,16,26]],
-    [[10,31,19],[33,7]],
+    [[31,19],[33,7,10]],
     [[25,4,28],[9,30,12]],
     [[15,17,2,20,24,22,27]],
     [[5,14,11,29,13,23,18,1]]
   ];
   const ids=rows.flat(2);
   if(ids.length!==pieces.length||new Set(ids).size!==pieces.length)throw Error('Invalid tray layout');
-  const gap=.48,clearance=4.35;
+  const gap=.42,clearance=3.95;
   const sizes=pieces.map(p=>p.geometry.boundingBox.clone()
     .applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(p.rotation)).getSize(new THREE.Vector3()));
   const heights=rows.map(row=>Math.max(...row.flat().map(id=>sizes[id-1].y)));
@@ -558,18 +619,18 @@ fullscreenToggle.addEventListener('click',async()=>{
 document.addEventListener('fullscreenchange',()=>setFullscreenMode(document.fullscreenElement===viewShell));
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&viewShell.classList.contains('fullscreen-fallback'))setFullscreenMode(false);});
 document.querySelector('#resetView').addEventListener('click',()=>{cameraTouched=false;controls.target.set(0,0,0);fitCamera();controls.update();setStatus('Camera reset to frame all puzzle pieces.');});
-document.querySelector('#downloadModel').addEventListener('click',()=>{setStatus('Preparing the GLB model…');new GLTFExporter().parse(modelRoot,result=>{const blob=new Blob([result],{type:'model/gltf-binary'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='millennium-puzzle-study.glb';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);setStatus('Downloaded the current 3D scene as a GLB model.','success');},err=>setStatus(`Export failed: ${err.message||err}`),{binary:true,onlyVisible:true});});
+document.querySelector('#downloadModel').addEventListener('click',()=>{setStatus('Preparing the GLB model…');new GLTFExporter().parse(modelRoot,result=>{const blob=new Blob([result],{type:'model/gltf-binary'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=sculta?'millennium-puzzle-sculta.glb':'millennium-puzzle-study.glb';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);setStatus('Downloaded the current 3D scene as a GLB model.','success');},err=>setStatus(`Export failed: ${err.message||err}`),{binary:true,onlyVisible:true});});
 chips.addEventListener('click',event=>{if(animations.length)return;const chip=event.target.closest('[data-chip]');if(!chip)return;const p=pieces.find(x=>x.userData.pieceId===chip.dataset.chip);if(!p||p.userData.solved)return;selectPiece(p);});
 document.addEventListener('keydown',event=>{if(event.key.toLowerCase()==='a'){playNextStep();return;}if(stepPlaying&&['r','f'].includes(event.key.toLowerCase())){setStatus('Wait for this step to lock before manual control.');return;}if(event.key.toLowerCase()==='r'&&selected){selected.rotation.z+=Math.PI/2;setStatus(`${selected.name} rotated 90° around the face.`);}if(event.key.toLowerCase()==='f'&&selected){selected.rotation.x+=Math.PI;setStatus(`${selected.name} flipped over.`);}if(event.key==='Escape'){selectPiece(null);setStatus('Selection cleared.');}});
 function frame(complete){
   cameraTouched=false;controls.target.set(0,complete ? .38 : 0,0);
   const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  const halfHeight=complete?5.4:Math.max(8.3,looseFootprint.height/2+1);
-  const halfWidth=complete?5.35:Math.max(7.65,looseFootprint.width/2+.8);
+  const halfHeight=complete?4.95:Math.max(8.3,looseFootprint.height/2+1);
+  const halfWidth=complete?5.55:Math.max(7.65,looseFootprint.width/2+.8);
   const distance=Math.max(halfHeight,halfWidth/camera.aspect)/tan+(complete?2:4.45);
   controls.maxDistance=complete?Math.max(34,distance*1.7):Math.max(distance+4,distance*1.25);
   camera.far=Math.max(500,controls.maxDistance*3);camera.updateProjectionMatrix();
-  camera.position.set(complete ? .34 : 0,complete ? .012 : .19,1).normalize().multiplyScalar(distance).add(controls.target);
+  camera.position.set(complete ? .45 : 0,complete ? .105 : .19,1).normalize().multiplyScalar(distance).add(controls.target);
   camera.up.set(complete ? -.04 : 0,1,0).normalize();
   controls.update();
 }
