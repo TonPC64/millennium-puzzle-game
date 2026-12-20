@@ -1,0 +1,16 @@
+{
+  "name": "millennium-puzzle-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/server.js",
+    "build": "bun src/build.js"
+  },
+  "dependencies": {
+    "elysia": "^1.4.32",
+    "preact": "^11.3.0",
+    "preact-render-to-string": "^6.8.4",
+    "three": "0.165.0"
+  },
+  "license": "MIT"
+}
