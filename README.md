@@ -1,6 +1,6 @@
 # Millennium Assembly
 
-[**Play the 3D puzzle**](https://tonpc64.github.io/millennium-puzzle-game/) · [2D prototype](https://tonpc64.github.io/millennium-puzzle-game/flat.html) · [Editable Sculta model](#edit-the-model-in-sculta)
+[**Play the 3D puzzle**](https://tonpc64.github.io/millennium-puzzle-game/) · [Editable Sculta model](#edit-the-model-in-sculta)
 
 Assemble a gold pendant from 33 pieces across 12 stages. Rotate and flip each piece, then drag it into the outline. A correct drop locks the piece and advances to the next target.
 
@@ -15,7 +15,7 @@ bun install --frozen-lockfile
 bun start
 ```
 
-Open [the 3D game](http://127.0.0.1:4173/) or [the 2D prototype](http://127.0.0.1:4173/?flat=1). Elysia serves the JSX views and Bun bundles Three.js and Preact locally. The 3D game needs WebGL 2.
+Open [the 3D game](http://127.0.0.1:4173/). Elysia serves the JSX view and Bun bundles Three.js and Preact locally. The 3D game needs WebGL 2.
 
 ## Controls
 
@@ -68,7 +68,7 @@ The Sculta model follows the game's outer profiles and simplifies the internal f
 
 ## Test and publish
 
-Run `bun test` to check the routes and browser bundles. Run `bun run build` to generate `dist/` from the Elysia routes. The [Pages workflow](.github/workflows/pages.yml) runs those checks on pushes to `main` and publishes the static files under `/millennium-puzzle-game/`.
+Run `bun test` to check the routes and browser bundle. Run `bun run build` to generate `dist/` from the Elysia routes. The [Pages workflow](.github/workflows/pages.yml) runs those checks on pushes to `main` and publishes the static files under `/millennium-puzzle-game/`.
 
 ## Reference and limits
 

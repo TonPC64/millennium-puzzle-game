@@ -3,18 +3,25 @@ import { app, publicFiles } from './app'
 
 const get = path => app.handle(new Request('http://localhost' + path))
 
-test('both views use local, project-relative browser bundles', async () => {
-  for (const [path, bundle] of [['/', 'game'], ['/index.html', 'game'], ['/game3d.html', 'game'], ['/?flat=1', 'flat'], ['/flat.html', 'flat']]) {
+test('all entry points serve the 3D game with project-relative assets', async () => {
+  for (const path of ['/', '/index.html', '/game3d.html', '/?flat=1']) {
     const page = await get(path)
     expect(page.headers.get('content-type')).toContain('text/html')
     const html = await page.text()
-    expect(html).toContain(`src="./${bundle}.js"`)
-    expect(html).toContain(`href="./${bundle}.css"`)
+    expect(html).toContain('src="./game.js"')
+    expect(html).toContain('href="./game.css"')
   }
-  for (const bundle of ['game', 'flat']) {
-    const script = await get('/' + bundle + '.js')
-    expect(script.headers.get('content-type')).toContain('javascript')
-    expect(await script.text()).toContain(bundle === 'game' ? 'gameReady' : 'referenceLayer')
+  const script = await get('/game.js')
+  expect(script.headers.get('content-type')).toContain('javascript')
+  const code = await script.text()
+  expect(code).toContain('gameReady')
+  expect(code).not.toContain('flat.html')
+})
+
+test('retired prototype files are absent from the server and Pages export', async () => {
+  for (const name of ['flat.html', 'flat.js', 'flat.css']) {
+    expect(publicFiles).not.toContain(name)
+    expect((await get('/' + name)).status).toBe(404)
   }
 })
 
